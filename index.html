@@ -303,12 +303,10 @@ document.querySelectorAll(".track-telegram").forEach(function(button) {
         } catch (error) {
             console.error("Telegram tracking error:", error);
 
-            alert(error.message);
-               
-            );
+          alert(error.message);
 
-            button.classList.remove("loading");
-            button.textContent = originalText;
+button.classList.remove("loading");
+button.textContent = originalText;
         }
     });
 
