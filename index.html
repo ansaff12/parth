@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>stock options</title>
 
-
 <style>
 * {
     margin: 0;
@@ -253,6 +252,7 @@ h1 {
 
 <!-- TELEGRAM VERIFIED JOIN TRACKING -->
 <script>
+
 const WORKER_URL =
 "https://telegram-verified-tracking.ansaffsaify.workers.dev";
 
@@ -264,53 +264,89 @@ function getCookie(name) {
     return match ? decodeURIComponent(match[2]) : "";
 }
 
-document.querySelectorAll(".track-telegram").forEach(function(button) {
+// Handle both Telegram buttons
+document.addEventListener("click", async function(event) {
 
-    button.addEventListener("click", async function(event) {
-        event.preventDefault();
+    const button = event.target.closest(".track-telegram");
 
-        if (button.classList.contains("loading")) {
-            return;
-        }
+    if (!button) {
+        return;
+    }
 
-        button.classList.add("loading");
+    event.preventDefault();
 
-        const originalText = button.textContent;
-        button.textContent = "PLEASE WAIT...";
+    if (button.classList.contains("loading")) {
+        return;
+    }
+
+    button.classList.add("loading");
+
+    const originalText = button.textContent;
+
+    button.textContent = "PLEASE WAIT...";
+
+    try {
+
+        const response = await fetch(WORKER_URL + "/invite", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                fbp: getCookie("_fbp"),
+                fbc: getCookie("_fbc")
+            })
+        });
+
+        const rawResponse = await response.text();
+
+        let result;
 
         try {
-            const response = await fetch(WORKER_URL + "/invite", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    fbp: getCookie("_fbp"),
-                    fbc: getCookie("_fbc")
-                })
-            });
-
-            const result = await response.json();
-
-            if (!response.ok || !result.invite_url) {
-                throw new Error(
-                    result.detail || result.error || "Invite link failed"
-                );
-            }
-
-            window.location.assign(result.invite_url);
-
-        } catch (error) {
-            console.error("Telegram tracking error:", error);
-
-          alert(error.message);
-
-button.classList.remove("loading");
-button.textContent = originalText;
+            result = JSON.parse(rawResponse);
+        } catch {
+            throw new Error(
+                "Worker returned an invalid response. HTTP " +
+                response.status
+            );
         }
-    });
+
+        if (!response.ok) {
+            throw new Error(
+                result.detail ||
+                result.error ||
+                "Worker error. HTTP " + response.status
+            );
+        }
+
+        if (!result.invite_url) {
+            throw new Error(
+                result.detail ||
+                result.error ||
+                "Telegram invite link was not received."
+            );
+        }
+
+        // Open the newly generated Telegram invite
+        window.location.assign(result.invite_url);
+
+    } catch (error) {
+
+        console.error("Telegram tracking error:", error);
+
+        alert(
+            error.message ||
+            "Something went wrong. Please try again."
+        );
+
+        button.classList.remove("loading");
+
+        button.textContent = originalText;
+
+    }
 
 });
+
 </script>
 
 </body>
